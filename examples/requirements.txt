@@ -1,0 +1,13 @@
+# Dependencies for the scripts in examples/.
+# Verified against: playwright 1.65.3 (2026-12-04), boto3 1.44.18.
+
+# Primary path — actively maintained.
+playwright>=1.45
+
+# Legacy path (pyppeteer_pdf.py). pyppeteer is unmaintained: last release
+# 2.0.0 (Feb 2024), the repo declares itself unmaintained and recommends
+# Playwright. Kept only for existing integrations.
+pyppeteer>=2.0.0,<3
+
+# Only needed if your Lambda handler touches AWS APIs (S3 upload etc.).
+boto3>=1.26.0

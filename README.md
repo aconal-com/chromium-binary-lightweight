@@ -268,6 +268,9 @@ playwright>=1.0.0
 boto3>=1.26.0
 ```
 
+Runnable copies of these snippets — plus a Lambda handler matching the
+Dockerfile `CMD` above — live in [`examples/`](./examples/).
+
 ## 🏗 Build from Source
 
 ```bash
