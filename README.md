@@ -6,7 +6,7 @@ A minimal, optimized Chromium binary and dependencies specifically designed for 
 
 - **Lightweight**: ~168MB optimized Chromium binary (vs 200MB+ full Chrome)
 - **Lambda Ready**: Pre-configured for AWS Lambda runtime environment
-- **Complete**: Includes all necessary shared libraries
+- **Bundled NSS stack**: `libnss3` / `libnssutil3` / `libsoftokn3` / `libsqlite3` / `libexpat` / `libuuid` ship in `bin/lib`
 - **Tested**: Battle-tested in production Lambda environments
 - **Python Compatible**: Works seamlessly with Pyppeteer and Playwright
 
@@ -287,6 +287,54 @@ gn gen out/Lambda --args='
 # Build
 ninja -C out/Lambda chrome
 ```
+
+## 🔗 Checking dependencies
+
+`bin/chromium` is a dynamically linked x86-64 ELF and the zip is not a closed set
+of libraries. Before you build a layer or deploy a container, check that every
+soname it needs actually resolves on your target:
+
+```bash
+python3 check_deps.py chromium-lambda.zip
+```
+
+Stdlib only — no `objdump`, `readelf` or `ldd` needed, so it runs on macOS as
+well as Linux. It walks `DT_NEEDED` from `bin/chromium` through every bundled
+library, and reports which sonames the zip provides, which the base image has to
+supply, and which nothing provides. Exit 1 if anything is unsatisfied.
+
+To check against a specific base image's library directory:
+
+```bash
+python3 check_deps.py chromium-lambda.zip --base-libs /usr/lib64
+```
+
+On the zip as shipped it reports:
+
+```
+NOT PROVIDED:  libnspr4.so, libplc4.so, libplds4.so
+```
+
+Those three are NSPR, and they are expected to come from the base image. AWS
+base images for `python3.11` and earlier are Amazon Linux 2, which installs
+`nspr`; `python3.12` and later are Amazon Linux 2023, which does not. On AL2023
+the binary never starts:
+
+```
+/opt/bin/chromium: error while loading shared libraries: libnspr4.so:
+cannot open shared object file: No such file or directory
+```
+
+Add `nspr` to the layer or the image in that case.
+
+Two things the check deliberately does not claim:
+
+- Libraries loaded by name at runtime (`dlopen`) rather than linked — including
+  `libnssckbi.so`, the NSS root-CA module, and `libsmime3.so` — cannot be proven
+  present by static analysis. They are listed in the report; a missing one fails
+  at runtime (TLS, PDF signing) rather than at exec time.
+- Nothing in the bundle carries an `RPATH`/`RUNPATH`, so `LD_LIBRARY_PATH` has to
+  point at `bin/lib` (`/opt/bin/lib` in a layer). The report says so.
 
 ## 📄 License
 

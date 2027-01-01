@@ -1,0 +1,31 @@
+name: deps
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check-deps:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Run contract tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Dependency report for the shipped zip
+        # --report: always exit 0. The shipped zip genuinely lacks NSPR, which
+        # is expected on AL2 base images - this step surfaces the report, the
+        # tests above pin it. Do not make this step blocking without reading
+        # README "Checking dependencies" first.
+        run: python check_deps.py chromium-lambda.zip --report
